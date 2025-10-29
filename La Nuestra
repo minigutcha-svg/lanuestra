@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radio LA NUESTRA - Plataforma Interactiva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Definición de Paleta: Azul oscuro (#172A5C), Rojo (#FF0000), Amarillo (#FACC15) */
+        
+        .color-primary-dark { color: #172A5C; }
+        .color-accent-red { color: #FF0000; }
+        .color-accent-yellow { color: #FACC15; }
+        .bg-primary-dark { background-color: #172A5C; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff; /* Fondo de página: Blanco puro */
+        }
+        .nav-link {
+            @apply px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-200 transition-colors;
+        }
+        .nav-link.active {
+            @apply bg-primary-dark text-white hover:bg-blue-900;
+        }
+        .content-section {
+            @apply p-4 md:p-8;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 45vh;
+        }
+        .value-card {
+            @apply bg-white p-6 rounded-xl shadow-md transition-transform duration-300 hover:scale-105;
+        }
+        .value-icon {
+            color: #172A5C; /* Azul oscuro para los iconos de valor */
+            @apply text-4xl mb-3;
+        }
+        .hero-banner {
+            /* CAMBIO CLAVE: Fondo con gradiente vibrante de los colores del logo */
+            background: linear-gradient(135deg, #172A5C 0%, #3b82f6 50%, #FACC15 100%); /* Azul oscuro a azul claro a amarillo */
+            border-radius: 0.75rem; /* rounded-xl */
+            min-height: 250px; /* h-64 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        /* Eliminamos el overlay ::before ya que el gradiente ya es el fondo */
+        /* .hero-banner::before { ... } */
+
+        .hero-banner > * {
+            position: relative;
+            z-index: 2;
+        }
+        /* Estilos específicos para las imágenes de las personas en los valores */
+        .person-image-container {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem; /* gap-6 */
+            margin-top: 2rem; /* mt-8 */
+            flex-wrap: wrap;
+        }
+        .person-image {
+            width: 100%; /* Default para móvil */
+            max-width: 300px;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            object-fit: cover;
+            height: 250px; /* Altura fija para consistencia */
+        }
+        /* Media query para desktop para que las imágenes se vean lado a lado */
+        @media (min-width: 768px) {
+            .person-image {
+                width: calc(50% - 0.75rem); /* Dos imágenes por fila con gap */
+            }
+        }
+
+        /* --- Estilos para la Tarjeta Giratoria (Flipping Card) --- */
+        .flip-card {
+            background-color: transparent;
+            width: 100%;
+            max-width: 350px;
+            height: 200px;
+            perspective: 1000px; 
+            margin: 0 auto;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border-radius: 0.75rem;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden; 
+            backface-visibility: hidden;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .flip-card-front {
+            /* Frontal: Azul más claro (como el logo azul) con un toque */
+            background: linear-gradient(135deg, rgba(23, 42, 92, 0.9), rgba(59, 130, 246, 0.7)); 
+            flex-direction: column;
+        }
+
+        .flip-card-back {
+            /* Reverso: Azul Intenso para el contenido */
+            background: linear-gradient(135deg, #172A5C, #3b82f6); 
+            transform: rotateY(180deg);
+            text-align: left;
+            align-items: flex-start;
+        }
+        .flip-card-back p {
+            font-size: 0.875rem; /* text-sm */
+            line-height: 1.4;
+        }
+        .card-icon {
+            font-size: 3rem;
+            color: #FACC15; /* Amarillo Dorado del logo */
+            margin-bottom: 0.5rem;
+        }
+        .card-title {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 700; /* font-bold */
+        }
+        /* --- Fin Estilos Flipping Card --- */
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <!-- Banner Superior con Logo y Título --><div class="py-4 text-center border-b border-gray-200">
+            <div class="flex flex-col items-center">
+                <!-- Logo: Usa una URL de imagen de Imgur o Google Drive pública --><img src="https://i.imgur.com/your-logo-url-here.png" alt="Radio LA NUESTRA Logo" class="h-16 sm:h-20 w-auto mb-2">
+                <h1 class="text-2xl sm:text-3xl font-bold color-primary-dark">Radio LA NUESTRA</h1>
+            </div>
+        </div>
+        
+        <!-- Barra de Navegación --><nav class="container mx-auto px-4 sm:px-6 lg:px-8 flex justify-center py-3">
+            <div id="navigation" class="flex flex-wrap justify-center space-x-1 sm:space-x-2">
+                <button data-page="page-inicio" class="nav-link active">¿Quiénes Somos?</button>
+                <button data-page="page-valores" class="nav-link">Nuestros Valores</button>
+                <button data-page="page-programacion" class="nav-link">Programación</button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <section id="page-inicio" class="content-section space-y-12">
+            <!-- Hero Banner (Ahora con Gradiente Vibrante y sin overlay) --><div class="hero-banner">
+                <div class="z-20 text-center">
+                    <!-- Título con color amarillo dorado --><h2 class="text-4xl md:text-5xl font-extrabold color-accent-yellow mb-2 drop-shadow-lg">Somos la plataforma virtual del artista colombiano</h2>
+                    <p class="text-xl md:text-2xl font-light text-white drop-shadow-md">Música y Talento Colombiano</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+                <div class="space-y-8">
+                    <div>
+                        <h2 class="text-3xl font-semibold color-primary-dark mb-3">Misión</h2>
+                        <p class="text-gray-700 leading-relaxed mb-4">
+                            Radio LA NUESTRA es una organización radial de servicio público, con carácter cultural que:
+                        </p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li>Produce, Transmite y Promueve el talento del artista colombiano.</li>
+                            <li>Impulsa a las nuevas figuras de calidad.</li>
+                            <li>Contribuye a la construcción de una opción de intercambio intercultural de música con el mundo.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 class="text-3xl font-semibold color-primary-dark mb-3">Visión</h2>
+                        <p class="text-gray-700 leading-relaxed">
+                            Radio LA NUESTRA busca ser un centro de producción cultural, pilar en la consolidación de un sistema de medios públicos al servicio de la ciudadanía, garante de los derechos de las audiencias. Promovemos y estimulamos la creatividad, generando un cambio social a través de una plataforma tecnológica al servicio de las necesidades sociales.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="w-full">
+                    <h2 class="text-3xl font-semibold text-center text-gray-900 mb-4">Foco de Nuestra Programación</h2>
+                    <p class="text-center text-gray-600 mb-4">
+                        Nuestra programación refleja la diversidad (uno de nuestros valores clave), con un fuerte enfoque en el talento local y los sonidos que definen nuestra cultura. Este gráfico muestra una vista conceptual de nuestra mezcla de géneros.
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="programFocusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-valores" class="content-section hidden space-y-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">Nuestros Valores Institucionales</h1>
+            <p class="text-lg text-gray-700 leading-relaxed max-w-3xl mb-8">
+                Nuestras acciones y programación se guían por un conjunto de valores fundamentales que aseguran nuestro compromiso con el servicio público, la cultura y nuestra audiencia. Estos principios son el pilar de nuestra organización.
+            </p>
+            
+            <!-- Imágenes para representar la autenticidad y el equipo --><div class="person-image-container">
+                <img src="https://i.imgur.com/your-image-url-here.png" alt="Locutor de Radio LA NUESTRA" class="person-image">
+                <img src="https://i.imgur.com/your-image-url-here.png" alt="Arte musical y murales del estudio" class="person-image">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
+                
+                <div class="value-card">
+                    <div class="value-icon">🌍</div>
+                    <h3 class="text-2xl font-semibold mb-2">Diversidad, participación e inclusión.</h3>
+                </div>
+                
+                <div class="value-card">
+                    <div class="value-icon">💎</div>
+                    <h3 class="text-2xl font-semibold mb-2">Compromiso, integridad y calidad profesional.</h3>
+                </div>
+                
+                <div class="value-card">
+                    <div class="value-icon">🧐</div>
+                    <h3 class="text-2xl font-semibold mb-2">Honestidad intelectual y responsabilidad ética.</h3>
+                </div>
+                
+                <div class="value-card">
+                    <div class="value-icon">🗣️</div>
+                    <h3 class="text-2xl font-semibold mb-2">Sentido de servicio público.</h3>
+                </div>
+                
+                <div class="value-card">
+                    <div class="value-icon">🤝</div>
+                    <h3 class="text-2xl font-semibold mb-2">Confianza y respeto.</h3>
+                </div>
+                
+                <div class="value-card">
+                    <div class="value-icon">⚖️</div>
+                    <h3 class="text-2xl font-semibold mb-2">Transparencia, equidad.
+                </div>
+            </div>
+        </section>
+
+        <section id="page-programacion" class="content-section hidden space-y-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-4">🎶 Programas que Marcan el Ritmo</h1>
+            <p class="text-lg text-gray-700 leading-relaxed max-w-3xl mb-8">
+                Haz clic en cada tarjeta para girarla y descubrir la descripción detallada de cada programa. ¡El talento colombiano te espera!
+            </p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+
+                <!-- SALSA Y SABOR --><div class="flip-card" data-program-id="salsa-sabor">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">🕺</div>
+                            <div class="card-title">Salsa y Sabor</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">🕺 Salsa y Sabor</h4>
+                            <p>¡Donde el son nunca se detiene! Vive la salsa de estadero y de colección, acompáñanos a compartir historias, anécdotas y buena rumba con los verdaderos conocedores del género.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LAS 20 NUESTRAS --><div class="flip-card" data-program-id="las-20">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">🎧</div>
+                            <div class="card-title">Las 20 Nuestras</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">🎧 Las 20 Nuestras</h4>
+                            <p>El conteo más caliente de la semana. Las canciones más pedidas por nuestros oyentes y los nuevos talentos que comienzan a brillar. ¡Tú decides quién llega al número uno!</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- EL SHOW DE LA TARDE --><div class="flip-card" data-program-id="show-tarde">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">🎙️</div>
+                            <div class="card-title">El Show de la Tarde</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">🎙️ El Show de la Tarde</h4>
+                            <p>Diversión, música y conexión total. Clásicos de siempre, nuevos éxitos y la participación de nuestros oyentes en un espacio hecho para disfrutar, reír y dejarse llevar por el ritmo de la tarde.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LA NUESTRA Y SUS MAÑANAS --><div class="flip-card" data-program-id="mananas">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">☀️</div>
+                            <div class="card-title">La Nuestra y sus Mañanas</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">☀️ La Nuestra y sus Mañanas</h4>
+                            <p>Arranca el día con buena vibra, música fresca y entrevistas a los artistas que están conquistando la escena. ¡Información, entretenimiento y mucho flow matutino!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FEELING DEL RECUERDO --><div class="flip-card" data-program-id="feeling">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">🎸</div>
+                            <div class="card-title">Feeling del Recuerdo</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">🎸 Feeling del Recuerdo</h4>
+                            <p>Revive los mejores momentos del rock y la balada de los 80’s. Canciones que marcaron historia y siguen tocando el corazón de toda una generación.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LA ONDA VALLENATA --><div class="flip-card" data-program-id="vallenata">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front">
+                            <div class="card-icon">🎵</div>
+                            <div class="card-title">La Onda Vallenata</div>
+                            <span class="text-sm mt-2 font-medium">¡Haz clic para girar!</span>
+                        </div>
+                        <div class="flip-card-back">
+                            <h4 class="text-xl font-bold mb-2">🎵 La Onda Vallenata</h4>
+                            <p>Con La Chica Vallenata, el alma femenina del género. Un recorrido entre clásicos y nuevas voces que mantienen viva la esencia del vallenato: poesía, emoción y orgullo colombiano.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- Imagen al final de la programación --><div class="mt-12 text-center">
+                <img src="https://i.imgur.com/your-image-url-here.png" alt="Estudio de Radio LA NUESTRA con luces rojas" class="rounded-xl shadow-lg mx-auto max-w-full h-auto md:max-w-xl lg:max-w-2xl">
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="text-center py-8 mt-12 border-t border-gray-200">
+        <p class="text-gray-500">&copy; Radio LA NUESTRA - Emisora Online. Todos los derechos reservados.</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const navLinks = document.querySelectorAll('#navigation .nav-link');
+            const contentSections = document.querySelectorAll('main .content-section');
+            const flipCards = document.querySelectorAll('.flip-card');
+
+            function showPage(pageId) {
+                contentSections.forEach(section => {
+                    section.classList.add('hidden');
+                });
+                document.getElementById(pageId).classList.remove('hidden');
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if(link.getAttribute('data-page') === pageId) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const pageId = link.getAttribute('data-page');
+                    showPage(pageId);
+                    if (pageId === 'page-inicio') {
+                        initChart();
+                    }
+                });
+            });
+
+            flipCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    card.classList.toggle('flipped');
+                });
+            });
+
+            function initChart() {
+                const ctx = document.getElementById('programFocusChart').getContext('2d');
+                if (window.programChart instanceof Chart) {
+                    window.programChart.destroy();
+                }
+                
+                // Colores basados en el logo:
+                const colorAzulOscuro = '#172A5C';
+                const colorRojo = '#FF0000';
+                const colorAmarillo = '#FACC15';
+                const colorAzulClaro = '#3b82f6'; // Derivado del logo
+
+                window.programChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: [
+                            'Salsa (Salsa y Sabor)',
+                            'Talento Local/Actual (Show, Las 20)',
+                            'Vallenato (La Onda Vallenata)',
+                            'Clásicos (Feeling del Recuerdo)',
+                            'Magazín/Nuevos Artistas (Mañanas)'
+                        ],
+                        datasets: [{
+                            label: 'Foco de Programación',
+                            data: [25, 25, 20, 20, 10],
+                            backgroundColor: [
+                                colorRojo,           // Rojo intenso para Salsa
+                                colorAzulClaro,      // Azul claro para Talento Local
+                                colorAmarillo,       // Amarillo para Vallenato
+                                colorAzulOscuro,     // Azul oscuro para Clásicos
+                                'rgba(107, 114, 128, 0.8)' // Gris neutro
+                            ],
+                            borderColor: [
+                                '#ffffff',
+                                '#ffffff',
+                                '#ffffff',
+                                '#ffffff',
+                                '#ffffff'
+                            ],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    boxWidth: 12,
+                                    padding: 15,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed + '%';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            showPage('page-inicio'); 
+            initChart(); 
+        });
+    </script>
+</body>
+</html>
